@@ -179,6 +179,12 @@ MORSE_MAKEDEFS += V=1
 
 NOSTDINC_FLAGS += -DMORSE_TRACE_PATH=.
 
+# The ramips boards (Morse Micro HaLow Link 1/2) build against OpenWrt's
+# mac80211 backports, which do not have the 6.18 TWT params union yet.
+ifeq ($(CONFIG_TARGET_ramips),y)
+  NOSTDINC_FLAGS += -DMORSE_MAC80211_TWT_FLAT
+endif
+
 include $(INCLUDE_DIR)/kernel-defaults.mk
 
 define Build/Compile
