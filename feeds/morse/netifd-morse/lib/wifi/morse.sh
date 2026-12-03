@@ -142,6 +142,12 @@ EOF
 			morse,ekh04v4)
 				bcf=bcf_ekh04_v4.bin
 			;;
+			morse,halowlink1)
+				bcf=bcf_mm_hl1.bin
+			;;
+			morse,halowlink2)
+				bcf=bcf_mm_hl2_ext.bin
+			;;
 		esac
 
 		[ -n "${bcf}" ] && uci -q set wireless.radio${devidx}.bcf="${bcf}"
