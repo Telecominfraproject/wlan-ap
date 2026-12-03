@@ -37,6 +37,7 @@ let phy_count;
 let board_name = board_info.board_name;
 switch(board_name) {
 case 'edgecore,eap105':
+case 'edgecore,oap105':
 case 'zyxel,nwa130be':
 case 'sonicfi,rap7110c-341x':
 case 'sonicfi,rap7220c':
