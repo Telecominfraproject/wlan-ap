@@ -16,6 +16,7 @@ edgecore,eap104)
 	LED_PATH="/sys/class/leds/green:cloud"
 	;;
 edgecore,eap105|\
+edgecore,oap105|\
 edgecore,oap101|\
 edgecore,oap101e|\
 edgecore,eap111|\
