@@ -41,6 +41,7 @@ case 'edgecore,oap105':
 case 'zyxel,nwa130be':
 case 'sonicfi,rap7110c-341x':
 case 'sonicfi,rap7220c':
+case 'sonicfi,rap7110w':
     num_radios = 3;
     break;
 case 'edgecore,eap112':
@@ -56,12 +57,12 @@ let qca_caps = {
     single_phy_multi_radio: (board_name == 'edgecore,eap105' ||
                              board_name == 'sonicfi,rap7110c-341x' || board_name == 'sonicfi,rap7220c' ||
                              board_name == 'sonicfi,rap750w-311a' || board_name == 'sonicfi,rap750e-s' ||
-                             board_name == 'sonicfi,rap750e-h'),
+                             board_name == 'sonicfi,rap750e-h' || board_name == 'sonicfi,rap7110w'),
 
     // radios are named radio0_band<N> in UCI/netifd instead of radio<N>
     band_radio_names: (board_name == 'sonicfi,rap7110c-341x' || board_name == 'sonicfi,rap7220c' ||
                        board_name == 'sonicfi,rap750w-311a' || board_name == 'sonicfi,rap750e-s' ||
-                       board_name == 'sonicfi,rap750e-h'),
+                       board_name == 'sonicfi,rap750e-h' || board_name == 'sonicfi,rap7110w'),
 };
 
 // MTK board capability flags — add new boards here instead of scattering checks
