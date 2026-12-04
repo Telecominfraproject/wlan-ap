@@ -66,6 +66,15 @@ define Package/morse-board-config/install
 	# Install all files from override folder, including failsafe.
 	$(INSTALL_DATA) ./files/lib/firmware/morse/* $(1)/lib/firmware/morse/
 
+	# The Morse Micro HaLow Link board files come with the release.
+ifeq ($(CONFIG_TARGET_PROFILE), "DEVICE_morse_halowlink1")
+	$(INSTALL_DATA) "$$$$(find $(PKG_BUILD_DIR) -path '*/bcf/morsemicro/bcf_mm_hl1.bin' | head -n 1)" \
+		$(1)/lib/firmware/morse/
+else ifeq ($(CONFIG_TARGET_PROFILE), "DEVICE_morse_halowlink2")
+	$(INSTALL_DATA) "$$$$(find $(PKG_BUILD_DIR) -path '*/bcf/morsemicro/bcf_mm_hl2_ext.bin' | head -n 1)" \
+		$(1)/lib/firmware/morse/
+endif
+
 ifeq ($(CONFIG_TARGET_PROFILE), "DEVICE_edgecore_eap112")
 	ln -s /lib/firmware/morse/bcf_edgecore_eap112_fcc.bin $(1)/lib/firmware/morse/bcf_default.bin
 else ifeq ($(CONFIG_TARGET_PROFILE), "DEVICE_edgecore_eap115")

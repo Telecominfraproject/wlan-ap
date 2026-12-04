@@ -48,6 +48,9 @@ define Package/morse-fw/install
 	else \
 		$(INSTALL_DATA) $(PKG_BUILD_DIR)/firmware/mm8108b2-rl.bin $(1)/lib/firmware/morse/; \
 	fi
+ifeq ($(CONFIG_TARGET_PROFILE), "DEVICE_morse_halowlink1")
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/firmware/mm6108.bin $(1)/lib/firmware/morse/
+endif
 endef
 
 $(eval $(call BuildPackage,morse-fw))
