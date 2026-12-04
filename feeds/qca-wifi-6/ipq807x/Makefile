@@ -5,7 +5,6 @@ BOARD:=ipq807x
 BOARDNAME:=Qualcomm Atheros IPQ807x
 FEATURES:=ubifs squashfs fpu ramdisk nand pcie usbgadget
 CPU_TYPE:=cortex-a53
-CPU_SUBTYPE:=neon-vfpv4
 MAINTAINER:=John Crispin <blogic@openwrt.org>
 SUBTARGETS:=generic ipq807x_32
 
