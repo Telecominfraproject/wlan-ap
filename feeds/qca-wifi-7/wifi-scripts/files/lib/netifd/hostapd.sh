@@ -84,6 +84,16 @@ hostapd_append_wpa_key_mgmt() {
 			append wpa_key_mgmt "SAE"
 			[ "${ieee80211r:-0}" -gt 0 ] && append wpa_key_mgmt "FT-SAE"
 		;;
+		psk-sae-compat)
+			if [ "$band" = "6g" ]; then
+				append wpa_key_mgmt "SAE"
+				[ "${ieee80211r:-0}" -gt 0 ] && append wpa_key_mgmt "FT-SAE"
+			else
+				append wpa_key_mgmt "WPA-PSK"
+				[ "${ieee80211w:-0}" -gt 0 ] && append wpa_key_mgmt "WPA-PSK-SHA256"
+				[ "${ieee80211r:-0}" -gt 0 ] && append wpa_key_mgmt "FT-PSK"
+			fi
+		;;
 		psk-sae-sae_ext_key)
 			append wpa_key_mgmt "WPA-PSK SAE SAE-EXT-KEY"
 			[ "${ieee80211r:-0}" -gt 0 ] && append wpa_key_mgmt "FT-PSK FT-SAE FT-SAE-EXT-KEY"
@@ -431,6 +441,8 @@ hostapd_common_add_bss_config() {
 	config_add_int rsn_override_mfp_2
 	config_add_string rsn_override_key_mgmt_2 rsn_override_pairwise_2
 
+	config_add_boolean sae_ext_key gcmp256
+
 	config_add_int wps_cred_add_sae
 
 	config_add_string uci_section
@@ -699,6 +711,7 @@ hostapd_set_bss_options() {
 		vendor_elements fils ocv apup dpp ssid_protection \
 		rsn_override_key_mgmt rsn_override_pairwise rsn_override_mfp \
 		rsn_override_key_mgmt_2 rsn_override_pairwise_2 rsn_override_mfp_2 \
+		sae_ext_key gcmp256 \
 		uci_section rssi_reject_assoc_rssi rssi_ignore_probe_request
 
 
@@ -789,6 +802,37 @@ hostapd_set_bss_options() {
 			set_default ieee80211w 1
 			set_default sae_require_mfp 1
 			set_default sae_pwe 2
+		;;
+		psk-sae-compat)
+			# WPA3-Personal Compatibility Mode: the RSNE stays WPA2-PSK and
+			# SAE moves to the RSN Override elements. 6 GHz has no WPA2,
+			# so there the RSNE carries SAE.
+			json_get_vars ieee80211r
+			[[ "$htmode" == EHT* ]] && {
+				set_default sae_ext_key 1
+				set_default gcmp256 1
+			}
+			set_default sae_require_mfp 1
+			if [ "$band" = "6g" ]; then
+				set_default ieee80211w 2
+				set_default sae_pwe 1
+				rsn_override_key_mgmt=
+			else
+				set_default ieee80211w 0
+				set_default sae_pwe 2
+				rsn_override_key_mgmt="SAE"
+				[ "${ieee80211r:-0}" -gt 0 ] && append rsn_override_key_mgmt "FT-SAE"
+				rsn_override_pairwise="CCMP"
+				rsn_override_mfp=2
+				append bss_conf "rsn_override_omit_rsnxe=1" "$N"
+			fi
+			rsn_override_key_mgmt_2=
+			[ "${sae_ext_key:-0}" -gt 0 ] && [ "${gcmp256:-0}" -gt 0 ] && {
+				rsn_override_key_mgmt_2="SAE-EXT-KEY"
+				[ "${ieee80211r:-0}" -gt 0 ] && append rsn_override_key_mgmt_2 "FT-SAE-EXT-KEY"
+				rsn_override_pairwise_2="GCMP-256"
+				rsn_override_mfp_2=2
+			}
 		;;
 		ft-sae-ext-key|sae-ext-key|sae-sae_ext_key)
 			set_default ieee80211w 2
@@ -1106,7 +1150,7 @@ hostapd_set_bss_options() {
 			set_default reassociation_deadline 1000
 
 			case "$auth_type" in
-				psk|sae|psk-sae|psk-sae-sae_ext_key)
+				psk|sae|psk-sae|psk-sae-compat|psk-sae-sae_ext_key)
 					set_default ft_psk_generate_local 1
 				;;
 				*)
@@ -1178,7 +1222,7 @@ hostapd_set_bss_options() {
 					ieee80211w=2
 				fi
 				append bss_conf "ieee80211w=$ieee80211w" "$N"
-				[ "$ieee80211w" -gt "0" ] && {
+				[ "$ieee80211w" -gt "0" -o "${rsn_override_mfp:-0}" -gt "0" -o "${rsn_override_mfp_2:-0}" -gt "0" ] && {
 					if [ "$auth_type" = "eap192" ]; then
 						append bss_conf "group_mgmt_cipher=BIP-GMAC-256" "$N"
 					else
