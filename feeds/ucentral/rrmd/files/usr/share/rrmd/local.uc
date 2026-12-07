@@ -169,6 +169,8 @@ function interfaces_subunsub(path, sub) {
 	if (rrm && rrm.value) {
 		interfaces[name].rrm_nr = rrm.value;
 		global.neighbor.local_add(name, rrm.value);
+	} else {
+		global.neighbor.local_add(name, [ status.bssid, status.ssid ]);
 	}
 
 	global.neighbor.update();
