@@ -783,12 +783,10 @@ hostapd_set_bss_options() {
 		sae|owe|eap2|eap192|eap-eap192)
 			set_default ieee80211w 2
 			set_default sae_require_mfp 1
-			set_default sae_pwe 2
 		;;
 		psk-sae-sae_ext_key|psk-sae|eap-eap2)
 			set_default ieee80211w 1
 			set_default sae_require_mfp 1
-			set_default sae_pwe 2
 		;;
 		ft-sae-ext-key|sae-ext-key|sae-sae_ext_key)
 			set_default ieee80211w 2
@@ -803,6 +801,12 @@ hostapd_set_bss_options() {
 			set_default sae_require_mfp 0
 			[ "$ppsk" -eq 0 ] && set_default sae_pwe 4
                 ;;
+	esac
+
+	# sae_pwe only applies to SAE. hostapd also uses it to set RSNXE Used in
+	# the FT MIC Control field, so it must stay unset on OWE and EAP BSSes.
+	case "$auth_type" in
+		sae|psk-sae-sae_ext_key|psk-sae) set_default sae_pwe 2 ;;
 	esac
 
 	#rsn override used for sae encryption only
