@@ -315,6 +315,7 @@ platform_do_upgrade() {
 			fi
 		nand_upgrade_tar "$1"
 		;;
+	edgecore,eap106|\
 	edgecore,oap105)
 		if [ -e /tmp/downgrade ]; then
 			CI_UBIPART="rootfs"
