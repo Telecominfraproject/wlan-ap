@@ -38,6 +38,7 @@ let board_name = board_info.board_name;
 switch(board_name) {
 case 'edgecore,eap105':
 case 'edgecore,oap105':
+case 'edgecore,eap106':
 case 'zyxel,nwa130be':
 case 'sonicfi,rap7110c-341x':
 case 'sonicfi,rap7220c':
@@ -55,6 +56,7 @@ case 'edgecore,eap112':
 let qca_caps = {
     // all radios share one wiphy, named phy00
     single_phy_multi_radio: (board_name == 'edgecore,eap105' ||
+                             board_name == 'edgecore,eap106' ||
                              board_name == 'sonicfi,rap7110c-341x' || board_name == 'sonicfi,rap7220c' ||
                              board_name == 'sonicfi,rap750w-311a' || board_name == 'sonicfi,rap750e-s' ||
                              board_name == 'sonicfi,rap750e-h' || board_name == 'sonicfi,rap7110w'),

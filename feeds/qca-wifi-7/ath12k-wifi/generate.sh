@@ -16,6 +16,9 @@ $encoder -c board-2-eap105-QCN92XX.json -o board-2.bin.eap105.QCN92XX
 $encoder -c board-2-oap105-IPQ5332.json -o board-2.bin.oap105.IPQ5332
 $encoder -c board-2-oap105-QCN92XX.json -o board-2.bin.oap105.QCN92XX
 
+$encoder -c board-2-eap106-IPQ5332.json -o board-2.bin.eap106.IPQ5332
+$encoder -c board-2-eap106-QCN92XX.json -o board-2.bin.eap106.QCN92XX
+
 $encoder -c board-2-rap7110c_341x-IPQ5332.json -o board-2.bin.rap7110c_341x.IPQ5332
 $encoder -c board-2-rap7110c_341x-QCN92XX.json -o board-2.bin.rap7110c_341x.QCN92XX
 
