@@ -5,20 +5,69 @@ START=80
 USE_PROCD=1
 PROG=/usr/bin/ratelimit
 
+# reload_service runs inside the uCentral configuration apply, which
+# ucentral-client kills after 60 s; all of its ubus waits share this budget
+RELOAD_BUDGET=40
+# marks a stop whose old daemon was still on ubus when service_stopped gave up
+STOPPING=/var/run/ratelimit.stopping
+
+rl_now() {
+	cut -d. -f1 /proc/uptime
+}
+
+# rl_ubus <max seconds> <ubus arguments>: one ubus call, never past the deadline
+rl_ubus() {
+	local max="$1" left
+
+	shift
+	left=$((deadline - $(rl_now)))
+	[ "$left" -gt 0 ] || {
+		logger -t ratelimit "reload time budget exhausted"
+		return 1
+	}
+	[ "$left" -lt "$max" ] && max="$left"
+	ubus -t "$max" "$@"
+}
+
 add_rate() {
 	local cfg="$1"
 	config_get ssid "$cfg" ssid
 	config_get ingress "$cfg" ingress
 	config_get egress "$cfg" egress
-	ubus call ratelimit defaults_set "{\"name\": \"$ssid\", \"rate_ingress\": \""$ingress"mbit\", \"rate_egress\": \""$egress"mbit\" }"
+	[ "$failed" = 0 ] || return
+	rl_ubus 5 call ratelimit defaults_set "{\"name\": \"$ssid\", \"rate_ingress\": \""$ingress"mbit\", \"rate_egress\": \""$egress"mbit\" }" || failed=1
+}
+
+count_rate() {
+	rates=$((rates + 1))
 }
 
 reload_service() {
+	local failed=0 rates=0 deadline
+
+	deadline=$(($(rl_now) + RELOAD_BUDGET))
 	logger ratelimit reload
-	ubus call ratelimit flush
 	config_load ratelimit
+	config_foreach count_rate rate
+	# nothing to shape and no daemon: nothing to reload
+	rl_ubus 5 list ratelimit >/dev/null 2>&1 || [ "$rates" -gt 0 ] || return 0
+	rl_ubus 10 wait_for ratelimit || {
+		logger -t ratelimit "daemon not available"
+		return 1
+	}
+	rl_ubus 5 call ratelimit flush || {
+		logger -t ratelimit "flush failed"
+		return 1
+	}
 	config_foreach add_rate rate
-	ubus call ratelimit reload
+	[ "$failed" = 0 ] || {
+		logger -t ratelimit "defaults_set failed"
+		return 1
+	}
+	rl_ubus 15 call ratelimit reload || {
+		logger -t ratelimit "reload failed"
+		return 1
+	}
 }
 
 service_triggers() {
@@ -32,8 +81,40 @@ start_service() {
 	procd_close_instance
 }
 
+# old_daemon_gone: wait up to 10 s for the ratelimit ubus object to disappear
+old_daemon_gone() {
+	local i=0
+
+	while ubus -t 5 list ratelimit >/dev/null 2>&1; do
+		[ "$i" -lt 10 ] || return 1
+		sleep 1
+		i=$((i + 1))
+	done
+}
+
+service_stopped() {
+	# the exiting daemon keeps its ubus object while it removes its classes;
+	# wait for it to go, so that the next start neither sends its calls to the
+	# old daemon nor has its new classes removed by it
+	if old_daemon_gone; then
+		rm -f "$STOPPING"
+		return 0
+	fi
+	logger -t ratelimit "old daemon still on ubus after stop"
+	touch "$STOPPING"
+	return 1
+}
+
 service_started() {
+	# rc.common restart runs start even when stop failed: never send the
+	# reload to a daemon that is still exiting
+	if [ -f "$STOPPING" ]; then
+		old_daemon_gone || {
+			logger -t ratelimit "old daemon still on ubus, defaults not loaded"
+			return 1
+		}
+		rm -f "$STOPPING"
+	fi
 	ubus -t 10 wait_for ratelimit
 	[ $? = 0 ] && reload_service
 }
-
