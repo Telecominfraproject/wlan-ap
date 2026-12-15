@@ -291,6 +291,9 @@ wireless_vif_parse_encryption() {
 		psk3-mixed*|sae-mixed*)
 			auth_type=psk-sae
 		;;
+		sae-compat*)
+			auth_type=psk-sae-compat
+		;;
 		sae-sae_ext_key)
 			auth_type=sae-sae_ext_key
 		;;
