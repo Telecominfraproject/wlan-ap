@@ -206,7 +206,6 @@ function iface_auth_type(config) {
 		set_default(config, 'radius_require_message_authenticator', 0);
 		config.vlan_possible = 1;
 		config.wpa_psk_radius = 3;
-		config.macaddr_acl = 2;
 
 		iface_authentication_server(config);
 
