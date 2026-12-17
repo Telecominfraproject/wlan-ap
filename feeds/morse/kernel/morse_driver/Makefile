@@ -181,11 +181,26 @@ NOSTDINC_FLAGS += -DMORSE_TRACE_PATH=.
 
 include $(INCLUDE_DIR)/kernel-defaults.mk
 
+# Patch 031 picks the layout of struct ieee80211_twt_params from the mac80211
+# version, but the version does not tell: the union with the .indiv member
+# comes from a MediaTek SDK mac80211 patch, and stock backports of the same
+# version keep the flat struct. Read the layout from the mac80211 headers this
+# build compiles against, and keep the flat struct (patch 032) when they have
+# no .indiv member. The build stops if the struct is not found at all.
+MORSE_MAC80211_HDRS = $(STAGING_DIR)/usr/include/mac80211/linux/ieee80211*.h
+MORSE_TWT_PARAMS = sed -n '/^struct ieee80211_twt_params {/,/^}/p' $(MORSE_MAC80211_HDRS)
+
 define Build/Compile
+	$(MORSE_TWT_PARAMS) | grep -q . || { \
+		echo "morse: struct ieee80211_twt_params not found in $(MORSE_MAC80211_HDRS)" >&2; \
+		exit 1; \
+	}
+	twt_flat=; \
+	$(MORSE_TWT_PARAMS) | grep -qw indiv || twt_flat=" -DMORSE_MAC80211_TWT_FLAT"; \
 	$(MAKE) $(MORSE_MAKEDEFS) $(PKG_JOBS) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
-		NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)" \
+		NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)$$$$twt_flat" \
 		modules
 endef
 
