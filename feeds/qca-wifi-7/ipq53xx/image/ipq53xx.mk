@@ -39,6 +39,25 @@ define Device/sercomm_ap72tip-v4
 endef
 TARGET_DEVICES += sercomm_ap72tip-v4
 
+define Device/cambium_x7_35x
+  # The Cambium U-Boot cannot start a kernel loaded at the base of DRAM.
+  KERNEL_LOADADDR := 0x41000000
+  DEVICE_TITLE := Cambium X7-35X
+  DEVICE_DTS := ipq5332-cambium-x7-35x
+  DEVICE_DTS_DIR := ../dts
+  # U-Boot selects the FIT configuration by board name.
+  DEVICE_DTS_CONFIG := config@mi01.6-acadia
+  # The default derived from the device name would be cambium,x7,35x.
+  SUPPORTED_DEVICES := cambium,x7-35x
+  IMAGES := sysupgrade.bin nand-factory.ubi
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+  IMAGE/nand-factory.ubi := append-ubi
+  KERNEL_INITRAMFS = kernel-bin | lzma | fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
+  KERNEL = kernel-bin | lzma | fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
+  DEVICE_PACKAGES := ath12k-wifi-edgecore-eap105 ath12k-firmware-qcn92xx ath12k-firmware-ipq5332 uboot-envtools
+endef
+TARGET_DEVICES += cambium_x7_35x
+
 define Device/edgecore_eap105
   DEVICE_TITLE := Edgecore EAP105
   DEVICE_DTS := ipq5332-edgecore-eap105

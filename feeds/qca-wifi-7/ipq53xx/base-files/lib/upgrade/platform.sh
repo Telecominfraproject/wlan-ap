@@ -182,6 +182,13 @@ platform_check_image() {
 
 	board=$(board_name)
 	case $board in
+	cambium,x7-35x)
+		# Nothing else checks that the image was built for this board.
+		nand_do_platform_check "cambium_x7_35x" "$1" || {
+			echo "ERROR: image was not built for $board. Upgrade ABORTED."
+			return 1
+		}
+		;;
 	sonicfi,rap7110c-341x)
 		local CURRENT_VER=$(get_current_version)
 
@@ -285,6 +292,16 @@ platform_do_upgrade() {
 	cig,wf672b|\
 	cig,wf672)
 		spi_nor_emmc_do_upgrade_bootconfig $1
+		;;
+	cambium,x7-35x)
+		# A U-Boot script boots bank B (rootfs_1) and the stock firmware
+		# in bank A is the fallback, so upgrade bank B in place.
+		grep -q 'ubi.mtd=rootfs_1' /proc/cmdline || {
+			echo "ERROR: not running from bank B (rootfs_1). Upgrade ABORTED."
+			return 1
+		}
+		CI_UBIPART="rootfs_1"
+		nand_upgrade_tar "$1"
 		;;
 	edgecore,eap105)
 		if [ -e /tmp/downgrade ]; then
