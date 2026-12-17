@@ -292,7 +292,9 @@ endef
 
 PATCH_PROFILES := \
 	sonicfi_rap7110w \
-	sonicfi_rap7220c
+	sonicfi_rap7220c \
+	sonicfi_rap7110c_341x \
+	sonicfi_rap750w_311a
 
 PATCH_PROFILE_NAME :=
 ifdef CONFIG_TARGET_PROFILE
