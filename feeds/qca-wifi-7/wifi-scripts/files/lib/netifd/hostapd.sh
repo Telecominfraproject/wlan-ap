@@ -356,7 +356,7 @@ hostapd_common_add_bss_config() {
 
 	config_add_boolean ieee80211r pmk_r1_push ft_psk_generate_local ft_over_ds
 	config_add_int r0_key_lifetime reassociation_deadline
-	config_add_string mobility_domain r1_key_holder
+	config_add_string mobility_domain r1_key_holder ft_key
 	config_add_array r0kh r1kh
 
 	config_add_int ieee80211w_max_timeout ieee80211w_retry_timeout
@@ -783,12 +783,10 @@ hostapd_set_bss_options() {
 		sae|owe|eap2|eap192|eap-eap192)
 			set_default ieee80211w 2
 			set_default sae_require_mfp 1
-			set_default sae_pwe 2
 		;;
 		psk-sae-sae_ext_key|psk-sae|eap-eap2)
 			set_default ieee80211w 1
 			set_default sae_require_mfp 1
-			set_default sae_pwe 2
 		;;
 		ft-sae-ext-key|sae-ext-key|sae-sae_ext_key)
 			set_default ieee80211w 2
@@ -803,6 +801,12 @@ hostapd_set_bss_options() {
 			set_default sae_require_mfp 0
 			[ "$ppsk" -eq 0 ] && set_default sae_pwe 4
                 ;;
+	esac
+
+	# sae_pwe only applies to SAE. hostapd also uses it to set RSNXE Used in
+	# the FT MIC Control field, so it must stay unset on OWE and EAP BSSes.
+	case "$auth_type" in
+		sae|psk-sae-sae_ext_key|psk-sae) set_default sae_pwe 2 ;;
 	esac
 
 	#rsn override used for sae encryption only
@@ -1121,7 +1125,7 @@ hostapd_set_bss_options() {
 			append bss_conf "reassociation_deadline=$reassociation_deadline" "$N"
 
 			if [ "$ft_psk_generate_local" -eq "0" ]; then
-				json_get_vars r0_key_lifetime r1_key_holder pmk_r1_push
+				json_get_vars r0_key_lifetime r1_key_holder pmk_r1_push ft_key
 				json_get_values r0kh r0kh
 				json_get_values r1kh r1kh
 
@@ -1129,11 +1133,13 @@ hostapd_set_bss_options() {
 				set_default pmk_r1_push 0
 
 				([ -n "$r0kh" ] && [ -n "$r1kh" ]) || {
-					if ([ -z "$auth_secret" ] && [ -z "$key" ]); then
-						wireless_setup_vif_failed FT_KEY_CANT_BE_DERIVED
-						return 1
-					fi
-					ft_key=`echo -n "$mobility_domain/${auth_secret:-${key}}" | md5sum | awk '{print $1}'`
+					[ -n "$ft_key" ] || {
+						if ([ -z "$auth_secret" ] && [ -z "$key" ]); then
+							wireless_setup_vif_failed FT_KEY_CANT_BE_DERIVED
+							return 1
+						fi
+						ft_key=`echo -n "$mobility_domain/${auth_secret:-${key}}" | md5sum | awk '{print $1}'`
+					}
 
 					set_default r0kh "ff:ff:ff:ff:ff:ff,*,$ft_key"
 					set_default r1kh "00:00:00:00:00:00,00:00:00:00:00:00,$ft_key"

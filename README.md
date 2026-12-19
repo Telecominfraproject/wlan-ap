@@ -78,6 +78,6 @@ Directories:
 
 AP-NOS packages implementing the uCentral protocol include the following
 repositories (refer to the [ucentral](feeds/ucentral/) feed for a full list):
-- ucentral-client: https://github.com/Telecominfraproject/wlan-ucentral-client
-- ucentral-schema: https://github.com/Telecominfraproject/wlan-ucentral-schema
+- ucentral-client: https://github.com/wireless-broadband-alliance/wlan-ucentral-client
+- ucentral-schema: https://github.com/wireless-broadband-alliance/wlan-ucentral-schema
 - ucentral-wifi: https://github.com/blogic/ucentral-wifi

@@ -23,7 +23,7 @@ return {
 			push(result, v);
 		}
 		for (let k, v in local) {
-			if (k == dev || local[dev][1] != v[1])
+			if (k == dev || !v[2] || local[dev][1] != v[1])
 				continue;
 			push(result, v);
 		}

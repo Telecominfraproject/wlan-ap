@@ -610,7 +610,7 @@ int main(int argc, char **argv)
 	int n_ns = 0, n_queries = 0;
 	int c = 0;
 
-	const char *url = "telecominfraproject.com";
+	const char *url = "open-lan.org";
 	const char *server = "127.0.0.1";
 	int v6 = 0;
 

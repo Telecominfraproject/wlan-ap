@@ -290,6 +290,21 @@ define KernelPackage/wlcore
   AUTOLOAD:=$(call AutoProbe,wlcore wlcore_sdio)
 endef
 
+PATCH_PROFILES := \
+	sonicfi_rap7110w \
+	sonicfi_rap7220c \
+	sonicfi_rap7110c_341x \
+	sonicfi_rap750w_311a
+
+PATCH_PROFILE_NAME :=
+ifdef CONFIG_TARGET_PROFILE
+  TARGET_PROFILE := $(subst ",,$(CONFIG_TARGET_PROFILE))
+  DEVICE_PROFILE := $(patsubst DEVICE_%,%,$(TARGET_PROFILE))
+  ifneq ($(filter $(PATCH_PROFILES),$(DEVICE_PROFILE)),)
+    PATCH_PROFILE_NAME := patches-$(DEVICE_PROFILE)
+  endif
+endif
+
 ifdef CONFIG_PACKAGE_MAC80211_DEBUGFS
   config-y += \
 	CFG80211_DEBUGFS \
@@ -381,6 +396,7 @@ PATCH_TIP_DIR:=$(CURDIR)/patches-tip
 define Build/Patch
 	$(if $(QUILT),rm -rf $(PKG_BUILD_DIR)/patches; mkdir -p $(PKG_BUILD_DIR)/patches)
 	$(call PatchDir,$(PKG_BUILD_DIR),$(PATCH_DIR)/ath12k,ath12k/)
+	$(if $(PATCH_PROFILE_NAME),$(call PatchDir,$(PKG_BUILD_DIR),$(PATCH_PROFILE_NAME)/ath12k,ath12k/))
 	$(if $(QUILT),touch $(PKG_BUILD_DIR)/.quilt_used)
 endef
 

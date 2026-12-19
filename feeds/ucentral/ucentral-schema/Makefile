@@ -3,11 +3,11 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=ucentral-schema
 PKG_RELEASE:=1
 
-PKG_SOURCE_URL=https://github.com/Telecominfraproject/wlan-ucentral-schema.git
-PKG_MIRROR_HASH:=618713f46e9351a1bc150b3d8e8b0a7a6933c21bf74ba5eec1e433589be0f81b
+PKG_SOURCE_URL=https://github.com/wireless-broadband-alliance/wlan-ucentral-schema.git
+PKG_MIRROR_HASH:=276f75a4556538a0bddf044e3fa6de87d6a2cb5188efdd1a1038943d83d1f617
 PKG_SOURCE_PROTO:=git
-PKG_SOURCE_DATE:=2026-11-26
-PKG_SOURCE_VERSION:=f4fff6fb667ac47a6ef8b7e3609a80197f7ab098
+PKG_SOURCE_DATE:=2026-12-18
+PKG_SOURCE_VERSION:=dcb8f849fc20bb517240cfb7602cd95a16215d18
 PKG_MAINTAINER:=John Crispin <john@phrozen.org>
 PKG_LICENSE:=BSD-3-Clause
 

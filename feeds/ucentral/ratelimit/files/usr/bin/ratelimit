@@ -1,11 +1,12 @@
 #!/usr/bin/env ucode
 'use strict';
 
-import { basename, popen } from 'fs';
+import { access, basename, popen } from 'fs';
 import * as ubus from 'ubus';
 import * as uloop from 'uloop';
 
 let defaults = {};
+let stale = {};
 let devices = {};
 
 function cmd(command, ignore_error) {
@@ -216,7 +217,8 @@ function get_client(device, address) {
 
 function set_client(device, client, data) {
 	printf('-> set_client\n');
-	let update = false;
+	/* a client whose classes failed to program is retried on every call */
+	let update = client.dirty;
 
 	for (let key in data) {
 		if (client.data[key] != data[key])
@@ -225,9 +227,10 @@ function set_client(device, client, data) {
 		client.data[key] = data[key];
 	}
 
-	if (update && !ops.client.set(device, client)) {
-		del_client(device, client.address);
-		return false;
+	if (update) {
+		client.dirty = !ops.client.set(device, client);
+		if (client.dirty)
+			return false;
 	}
 
 	return true;
@@ -240,7 +243,13 @@ function run_service() {
 		flush: {
 			call: function(req) {
 				printf('-> flush\n');
-				defaults = {};
+				/* keep serving the current defaults until reload, so that a
+				 * client associating meanwhile still gets a rate; reload
+				 * drops the entries that defaults_set did not renew */
+				stale = {};
+				for (let name in defaults)
+					stale[name] = true;
+				return 0;
 			},
 			args: {
 
@@ -257,6 +266,7 @@ function run_service() {
 					return ubus.STATUS_INVALID_ARGUMENT;
 
 				defaults[name] = [ r_e, r_i ];
+				delete stale[name];
 
 				return 0;
 			},
@@ -290,6 +300,11 @@ function run_service() {
 				let client = get_client(device, req.args.address);
 				if (!client)
 					return ubus.STATUS_INVALID_ARGUMENT;
+
+				/* remember the SSID defaults this client follows, so that
+				 * reload can refresh it; explicit rates are left alone */
+				let explicit = req.args.rate_ingress ?? req.args.rate_egress ?? req.args.rate;
+				client.defaults = explicit ? null : req.args.defaults;
 
 				let data = {
 					rate_ingress: r_i,
@@ -360,27 +375,37 @@ function run_service() {
 		reload: {
 			call: function(req) {
 				printf('-> reload\n');
-				let list = uctx.list();
-				for (let obj in list) {
-					if (!wildcard(obj, 'hostapd.wlan*') && !wildcard(obj, 'hostapd.phy*'))
+				for (let name in stale)
+					delete defaults[name];
+				stale = {};
+
+				let ret = 0;
+				for (let name, device in devices) {
+					/* a BSS that is being torn down is cleaned up by device_delete */
+					if (!access(`/sys/class/net/${name}`))
 						continue;
-					let iface = split(obj, '.')[1];
-					let device = get_device(devices, req.args.device);
-					if (!device)
-						continue;
-					let status = uctx.call(obj, 'get_status');
-					if (!status?.ssid)
-						continue;
-					if (!defaults[status?.ssid])
-						continue;
-					let data = {
-						rate_ingress: defaults[status?.ssid][0],
-						rate_egress: defaults[status?.ssid][1]
-					};
-					for (let k, client in device.clients)
-						set_client(device, client, data);
+					for (let address, client in device.clients) {
+						let def = defaults[client.defaults];
+						if (!def && client.defaults) {
+							/* the SSID lost its rate limit: unshape the client but
+							 * keep tracking it, so a later default applies again */
+							if (length(client.data))
+								ops.client.remove(device, client);
+							client.data = {};
+							client.dirty = false;
+							continue;
+						}
+						if (!def && !client.dirty)
+							continue;
+						let data = def ? {
+							rate_ingress: def[1],
+							rate_egress: def[0]
+						} : {};
+						if (!set_client(device, client, data))
+							ret = ubus.STATUS_UNKNOWN_ERROR;
+					}
 				}
-				return 0;
+				return ret;
 			},
 			args: {
 			}
